@@ -150,6 +150,7 @@ function toggle(name) {
   background: none;
   padding: 0;
   color: inherit;
+  font-size: 0.85rem;
   font-weight: 600;
   direction: rtl;
   text-align: left;
@@ -190,6 +191,7 @@ function toggle(name) {
   background: none;
   padding: 0;
   color: inherit;
+  font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -198,14 +200,14 @@ function toggle(name) {
 
 .bblock-name {
   margin-left: 26px;
-  font-size: 0.9em;
+  font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .item-abstract {
-  font-size: 0.8em;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

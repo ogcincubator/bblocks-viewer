@@ -94,12 +94,30 @@
       <template v-for="group of featuredBBlockGroups" :key="group.label">
         <v-list-subheader :title="group.label"></v-list-subheader>
         <v-list-item
-          v-for="bblock of group.bblocks"
-          :key="bblock.identifier"
+          v-for="bblock of group.visible"
+          :key="bblock.itemIdentifier"
           :to="{ name: 'BuildingBlock', params: { id: bblock.itemIdentifier } }"
           density="compact"
         >
           <v-list-item-title style="font-size: 90%">{{ bblock.name }}</v-list-item-title>
+        </v-list-item>
+        <v-list-item
+          v-if="group.hiddenCount && group.expandable"
+          density="compact"
+          @click="expandedGroups[group.label] = true"
+        >
+          <v-list-item-title class="text-medium-emphasis" style="font-size: 90%">
+            + {{ group.hiddenCount }} more
+          </v-list-item-title>
+        </v-list-item>
+        <v-list-item
+          v-else-if="group.hiddenCount"
+          to="/bblock"
+          density="compact"
+        >
+          <v-list-item-title class="text-medium-emphasis" style="font-size: 90%">
+            + {{ group.hiddenCount }} more in the Building Blocks list
+          </v-list-item-title>
         </v-list-item>
       </template>
     </v-list>
@@ -162,6 +180,12 @@ import {mapState} from "pinia";
 import GitIcon from '@/assets/git-icon.svg';
 import GithubIcon from '@/assets/github-icon.svg';
 
+// Max building blocks listed per sidebar group before collapsing the rest behind a
+// "+ n more" item. If at most this many are left over, that item expands the group in
+// place; with more than that, it links to the Building Blocks list instead, so a large
+// register can't blow up the sidebar.
+const SIDEBAR_GROUP_LIMIT = 10;
+
 export default {
   components: {RegisterLoadingProgress, GitIcon, GithubIcon},
   data() {
@@ -181,6 +205,10 @@ export default {
         { title: 'Building Blocks list', to: '/bblock' },
       ],
       featuredBBlocks: null,
+      // True when the local register highlights no building blocks, in which case all
+      // of them are featured in the sidebar instead (bblocks-postprocess#96).
+      featuredFallback: false,
+      expandedGroups: {},
       allBBlocks: null,
       localRegister: null,
       localError: null,
@@ -209,7 +237,10 @@ export default {
     });
     bblockService.getBBlocks()
       .then(bblocks => {
-        this.featuredBBlocks = Object.values(bblocks).filter(b => b.highlighted)
+        const localBBlocks = Object.values(bblocks);
+        const highlighted = localBBlocks.filter(b => b.highlighted);
+        this.featuredFallback = !highlighted.length;
+        this.featuredBBlocks = (this.featuredFallback ? localBBlocks : highlighted)
           .sort((a, b) => a.name.localeCompare(b.name));
       })
       .catch(() => {});
@@ -232,21 +263,28 @@ export default {
     mobile() {
       return this.$vuetify.display.mobile;
     },
-    // The bblock being viewed, when it isn't featured (featured ones already have their
-    // own sidebar link that gets highlighted); shown right below "Building Blocks list".
+    // The bblock being viewed, when it doesn't already have its own visible sidebar link
+    // (i.e. it isn't featured, or it's hidden behind a group's "+ n more"); shown right
+    // below "Building Blocks list".
     currentNonFeaturedBBlock() {
       if (this.$route.name !== 'BuildingBlock') {
         return null;
       }
       const bblock = this.allBBlocks?.[this.$route.params.id];
-      return bblock && !bblock.highlighted ? bblock : null;
+      if (!bblock) {
+        return null;
+      }
+      const inSidebar = this.featuredBBlockGroups.some(g => g.visible.some(b => b.itemIdentifier === bblock.itemIdentifier));
+      return inSidebar ? null : bblock;
     },
     // Splits the flat, already name-sorted `featuredBBlocks` list into per-`group`
     // sublists, so the sidebar can showcase e.g. "STAC Extensions" separately from
     // "STAC Core" instead of a single undifferentiated list. Blocks without a `group`
     // fall back to a generic header, kept last so it doesn't interleave with named
     // groups: "Other Featured Building Blocks" when named groups exist alongside it,
-    // or plain "Featured Building Blocks" when the register doesn't use `group` at all.
+    // or plain "Featured Building Blocks" when the register doesn't use `group` at all
+    // (dropping "Featured" when nothing is highlighted and all blocks are shown).
+    // Each group lists at most SIDEBAR_GROUP_LIMIT blocks unless expanded.
     featuredBBlockGroups() {
       if (!this.featuredBBlocks?.length) {
         return [];
@@ -256,7 +294,8 @@ export default {
       // that reads as a catch-all bucket alongside the named groups; when no block
       // declares a group at all, there's nothing to contrast it with, so the plain
       // label reads better.
-      const UNGROUPED_LABEL = hasNamedGroups ? 'Other Featured Building Blocks' : 'Featured Building Blocks';
+      const featured = this.featuredFallback ? '' : 'Featured ';
+      const UNGROUPED_LABEL = hasNamedGroups ? `Other ${featured}Building Blocks` : `${featured}Building Blocks`;
       const groups = new Map();
       for (const bblock of this.featuredBBlocks) {
         const label = bblock.group || UNGROUPED_LABEL;
@@ -268,12 +307,21 @@ export default {
       // Named groups are ordered alphabetically for determinism; the ungrouped
       // bucket always sorts last so ungrouped blocks don't interleave with
       // registers that do define named groups.
-      return Array.from(groups, ([label, bblocks]) => ({ label, bblocks }))
-        .sort((a, b) => {
-          if (a.label === UNGROUPED_LABEL) return b.label === UNGROUPED_LABEL ? 0 : 1;
-          if (b.label === UNGROUPED_LABEL) return -1;
-          return a.label.localeCompare(b.label);
-        });
+      return Array.from(groups, ([label, bblocks]) => {
+        const hiddenCount = Math.max(0, bblocks.length - SIDEBAR_GROUP_LIMIT);
+        const expandable = hiddenCount <= SIDEBAR_GROUP_LIMIT;
+        const expanded = expandable && this.expandedGroups[label];
+        return {
+          label,
+          visible: expanded ? bblocks : bblocks.slice(0, SIDEBAR_GROUP_LIMIT),
+          hiddenCount: expanded ? 0 : hiddenCount,
+          expandable,
+        };
+      }).sort((a, b) => {
+        if (a.label === UNGROUPED_LABEL) return b.label === UNGROUPED_LABEL ? 0 : 1;
+        if (b.label === UNGROUPED_LABEL) return -1;
+        return a.label.localeCompare(b.label);
+      });
     },
     navigationDrawerComputed: {
       get() {

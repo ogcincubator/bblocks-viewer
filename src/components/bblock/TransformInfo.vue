@@ -28,14 +28,14 @@
       Provided by
       <code>{{ pluginByType[transform.type].className }}</code>
       in module
-      <a v-if="pluginByType[transform.type].urls?.[0]"
-         :href="pluginByType[transform.type].urls[0]" target="_blank">
+      <a v-if="pluginUrl(pluginByType[transform.type])"
+         :href="pluginUrl(pluginByType[transform.type])" target="_blank">
         <code>{{ pluginByType[transform.type].module }}</code>
       </a>
       <code v-else>{{ pluginByType[transform.type].module }}</code>
-      <template v-if="pluginByType[transform.type].pip">
-        — install via pip:
-        <code>{{ pluginByType[transform.type].pip }}</code>
+      <template v-if="pluginByType[transform.type].pip.length">
+        — install via
+        <plugin-source :plugin="{pip: pluginByType[transform.type].pip}"></plugin-source>
       </template>
     </v-alert>
 
@@ -142,6 +142,7 @@ import { ref, watch, onMounted } from 'vue';
 import CodeViewer from "@/components/CodeViewer.vue";
 import CopyToClipboardButton from "@/components/CopyToClipboardButton.vue";
 import MarkdownText from "@/components/MarkdownText.vue";
+import PluginSource from "@/components/PluginSource.vue";
 import bblockService from "@/services/bblock.service";
 import { getTypeColor, getCodeLanguage } from "@/models/transforms";
 import { useBBlockNavigation } from "@/composables/bblock-navigation";
@@ -158,6 +159,11 @@ const { openBBlock, canOpenBBlock, getBBlockUrl } = useBBlockNavigation();
 const toArray = v => !v ? [] : (Array.isArray(v) ? v : [v]);
 
 const pluginByType = ref({});
+
+// The plugin's own URL, otherwise the first of its pip dependencies that has one
+function pluginUrl(plugin) {
+  return plugin.url || plugin.pip.find(dep => dep.url)?.url || null;
+}
 const outputProfileBBlocks = ref({});
 
 const isHttpUri = (s) => typeof s === 'string' && /^https?:\/\//.test(s);

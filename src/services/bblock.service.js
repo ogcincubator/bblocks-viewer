@@ -4,6 +4,7 @@ import {outsidePromise} from "@/lib/utils";
 import httpService from "@/services/http.service";
 import {sha256} from "js-sha256";
 import {simulatedRegisterFailure} from "@/lib/simulate-register-failure";
+import {normalizeRegisterPlugins} from "@/lib/plugin-entries";
 
 const DEFAULT_BBLOCKS_REGISTER = 'https://opengeospatial.github.io/bblocks/register.json';
 const DEFAULT_BBLOCKS_REGISTER_MARKER = 'default';
@@ -73,7 +74,12 @@ class BBlockService {
         for (const mod of (plugin.modules || [])) {
           for (const transformer of (mod.transformers || [])) {
             for (const type of (transformer.types || [])) {
-              map[type] = {pip: plugin.pip, urls: plugin.urls || [], module: mod.module, className: transformer.class};
+              map[type] = {
+                pip: plugin.pip || [],
+                url: plugin.url,
+                module: mod.module,
+                className: transformer.class,
+              };
             }
           }
         }
@@ -164,6 +170,7 @@ class BBlockService {
             importLevel,
             fromCache,
           };
+          normalizeRegisterPlugins(this.registers[url]);
           if (Array.isArray(resp.data.imports)) {
             registerImports = resp.data.imports;
           }

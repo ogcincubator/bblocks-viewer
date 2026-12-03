@@ -194,7 +194,7 @@
             <v-window-item value="transform" :transition="false" :reverse-transition="false">
               <v-card-text>
                 <v-list>
-                  <template v-for="plugin in localRegister.transformPlugins" :key="plugin.pip">
+                  <template v-for="(plugin, i) in localRegister.transformPlugins" :key="i">
                     <template v-for="mod in plugin.modules" :key="mod.module">
                       <v-list-item
                         v-for="transformer in mod.transformers"
@@ -224,7 +224,7 @@
             <v-window-item value="validator" :transition="false" :reverse-transition="false">
               <v-card-text>
                 <v-list>
-                  <template v-for="plugin in localRegister.validatorPlugins" :key="plugin.pip">
+                  <template v-for="(plugin, i) in localRegister.validatorPlugins" :key="i">
                     <template v-for="mod in plugin.modules" :key="mod.module">
                       <v-list-item
                         v-for="validator in mod.validators"
@@ -262,7 +262,7 @@
             <v-window-item value="build" :transition="false" :reverse-transition="false">
               <v-card-text>
                 <v-list>
-                  <template v-for="plugin in localRegister.buildPlugins" :key="plugin.pip">
+                  <template v-for="(plugin, i) in localRegister.buildPlugins" :key="i">
                     <v-list-item
                       v-for="cls in plugin.classes"
                       :key="cls"

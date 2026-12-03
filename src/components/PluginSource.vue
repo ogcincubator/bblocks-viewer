@@ -1,21 +1,24 @@
 <template>
-  <template v-if="plugin.pip">
+  <template v-if="plugin.pip?.length">
     pip:
-    <template v-if="plugin.urls?.length">
-      <a
-        v-for="(url, i) in plugin.urls" :key="url"
-        :href="url" target="_blank"
-      ><code>{{ pipList[i] }}</code></a>
+    <template v-for="(dep, i) in plugin.pip" :key="i">
+      <a v-if="dep.url" :href="dep.url" target="_blank"><code>{{ dep.spec }}</code></a>
+      <code v-else>{{ dep.spec }}</code>
     </template>
-    <code v-else>{{ plugin.pip }}</code>
+  </template>
+  <template v-if="plugin.url">
+    <a :href="plugin.url" target="_blank" class="ml-1" title="Plugin homepage">
+      <v-icon icon="mdi-open-in-new" size="x-small"></v-icon>
+    </a>
   </template>
 </template>
 
 <script>
 /**
- * Renders a plugin entry's `pip` dependency list, linking each one to its `urls` entry
- * (same index) when present. Shared across the Transform/Validator/Build plugin tabs on
- * the Home view, which all report plugin entries in this same {pip, urls} shape.
+ * Renders a plugin entry's `pip` dependencies, each one linked to its own `url` when it has one
+ * (local paths have none), plus a link to the plugin-level `url` when present. Shared across the
+ * Transform/Validator/Build plugin tabs on the Home view and the transform info box, which all
+ * receive plugin entries normalized to the `{pip: [{spec, url}], url?}` shape by bblock.service.
  */
 export default {
   name: 'PluginSource',
@@ -23,11 +26,6 @@ export default {
     plugin: {
       type: Object,
       required: true,
-    },
-  },
-  computed: {
-    pipList() {
-      return Array.isArray(this.plugin.pip) ? this.plugin.pip : [this.plugin.pip];
     },
   },
 };

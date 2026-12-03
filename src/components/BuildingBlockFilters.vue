@@ -213,7 +213,7 @@ export default {
     this.expanded = this.$vuetify.display.mdAndUp || this.groupFilter.length ? 'expanded' : null;
     setTimeout(() => this.noAnimate = false, 350);
 
-    this.debouncedTextFilter = debounce(v => {
+    this.debouncedTextFilter = debounce(() => {
       this.emitFilter();
     }, 300);
     this.emitFilter();

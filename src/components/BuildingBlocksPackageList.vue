@@ -90,11 +90,16 @@ function toggle(name) {
           v-for="{ bblock, segment } of section.items"
           :key="bblock.itemIdentifier"
           class="package-item"
+          :class="{ 'package-item-highlighted': bblock.highlighted }"
           :to="{ name: 'BuildingBlock', params: { id: bblock.itemIdentifier } }"
         >
           <div class="item-line d-flex align-center">
             <v-icon class="mr-2" size="18" color="primary">mdi-puzzle</v-icon>
             <code class="segment">{{ segment }}</code>
+            <v-icon
+              v-if="bblock.highlighted"
+              class="ml-2" size="16" color="amber-darken-2" title="Highlighted building block"
+            >mdi-star</v-icon>
           </div>
           <div class="bblock-name">{{ bblock.name }}</div>
           <div v-if="bblock.abstract" class="item-abstract text-medium-emphasis text-truncate">
@@ -164,6 +169,11 @@ function toggle(name) {
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   color: inherit;
   text-decoration: none;
+}
+
+/* Same yellow as the highlighted cards in the list view */
+.package-item-highlighted {
+  background-color: #ffffdd;
 }
 
 .package-item:hover {

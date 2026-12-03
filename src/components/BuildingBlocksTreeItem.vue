@@ -67,7 +67,11 @@ const bblockTitle = computed(() => {
 </script>
 <template>
   <div class="tree-node">
-    <div v-if="path.length" class="tree-row d-flex align-center">
+    <div
+      v-if="path.length"
+      class="tree-row d-flex align-center"
+      :class="{ 'tree-row-highlighted': bblock?.highlighted }"
+    >
       <v-icon
         v-if="isFolder"
         class="chevron"
@@ -85,6 +89,10 @@ const bblockTitle = computed(() => {
       >
         <v-icon class="mr-2" size="18" color="primary">mdi-puzzle</v-icon>
         <code class="segment mr-2">{{ segment }}</code>
+        <v-icon
+          v-if="bblock.highlighted"
+          class="mr-2" size="16" color="amber-darken-2" title="Highlighted building block"
+        >mdi-star</v-icon>
         <span class="bblock-name text-medium-emphasis text-truncate">{{ bblock.name }}</span>
         <span class="version text-medium-emphasis ml-1">v{{ bblock.version }}</span>
       </router-link>
@@ -142,6 +150,12 @@ const bblockTitle = computed(() => {
 <style scoped>
 .tree-row {
   min-height: 34px;
+}
+
+/* Same yellow as the highlighted cards in the list view */
+.tree-row-highlighted {
+  background-color: #ffffdd;
+  border-radius: 6px;
 }
 
 .chevron {

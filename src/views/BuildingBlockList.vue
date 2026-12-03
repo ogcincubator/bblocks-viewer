@@ -197,7 +197,9 @@ export default {
     -webkit-box-orient: vertical;
   }
 
-  .bblock-name {
+  // Only for the list cards' titles: the tree views inside .bblock-list also use a
+  // .bblock-name class, which must stay on one line.
+  .building-block .bblock-name {
     white-space: normal !important;
   }
 

@@ -9,7 +9,7 @@ import {normalizeRegisterPlugins} from "@/lib/plugin-entries";
 const DEFAULT_BBLOCKS_REGISTER = 'https://opengeospatial.github.io/bblocks/register.json';
 const DEFAULT_BBLOCKS_REGISTER_MARKER = 'default';
 
-const COPY_PROPERTIES = ['local', 'register', 'importLevel']
+const COPY_PROPERTIES = ['local', 'register', 'importLevel', 'resolvedSchema']
 
 const registerPalette = createChooser();
 

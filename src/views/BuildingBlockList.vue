@@ -110,7 +110,7 @@ export default {
       },
       showRegisterLoadingProgress: false,
       filterValues: null,
-      displayMode: localStorage.getItem('bblockListDisplayMode') || 'list',
+      displayMode: localStorage.getItem('bblockListDisplayMode') || 'tree',
     };
   },
   mounted() {

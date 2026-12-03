@@ -29,6 +29,24 @@ const tree = computed(() => {
     childNode['bblock'] = bblock;
   }
 
+  // Merge chains of folders that hold nothing but a single child (e.g. ogc > bbr >
+  // examples) into one node keyed "ogc.bbr.examples", to save rows and indentation.
+  // The joined key keeps path-based open/closed state keys (path.join('.')) intact.
+  const mergeChains = node => {
+    const merged = {};
+    for (let [key, child] of Object.entries(node.children)) {
+      while (!child.bblock && Object.keys(child.children).length === 1) {
+        const [childKey, grandChild] = Object.entries(child.children)[0];
+        key = `${key}.${childKey}`;
+        child = grandChild;
+      }
+      mergeChains(child);
+      merged[key] = child;
+    }
+    node.children = merged;
+  };
+  mergeChains(root);
+
   return root;
 });
 

@@ -104,6 +104,8 @@
         <v-list-item
           v-if="group.hiddenCount && group.expandable"
           density="compact"
+          append-icon="mdi-chevron-down"
+          :aria-label="`Show ${group.hiddenCount} more`"
           @click="expandedGroups[group.label] = true"
         >
           <v-list-item-title class="text-medium-emphasis" style="font-size: 90%">
@@ -112,11 +114,13 @@
         </v-list-item>
         <v-list-item
           v-else-if="group.hiddenCount"
-          to="/bblock"
+          :to="group.named ? { path: '/bblock', query: { group: group.label } } : '/bblock'"
           density="compact"
+          append-icon="mdi-arrow-right"
+          :aria-label="`See all ${group.hiddenCount} more in the Building Blocks list`"
         >
           <v-list-item-title class="text-medium-emphasis" style="font-size: 90%">
-            + {{ group.hiddenCount }} more in the Building Blocks list
+            + {{ group.hiddenCount }} more
           </v-list-item-title>
         </v-list-item>
       </template>
@@ -313,6 +317,7 @@ export default {
         const expanded = expandable && this.expandedGroups[label];
         return {
           label,
+          named: label !== UNGROUPED_LABEL,
           visible: expanded ? bblocks : bblocks.slice(0, SIDEBAR_GROUP_LIMIT),
           hiddenCount: expanded ? 0 : hiddenCount,
           expandable,

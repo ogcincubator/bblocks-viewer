@@ -89,6 +89,19 @@
               </template>
             </v-select>
           </div>
+          <div v-if="groups?.length" class="mx-1 filter-groups mb-1">
+            <v-autocomplete
+              label="Groups"
+              :items="groups"
+              multiple
+              chips
+              closable-chips
+              v-model="groupFilter"
+              hide-details="auto"
+              clearable
+            >
+            </v-autocomplete>
+          </div>
           <div v-if="tags?.length" class="mx-1 filter-tags mb-1">
             <v-autocomplete
               label="Tags"
@@ -140,6 +153,8 @@ export default {
       noAnimate: true,
       tags: null,
       tagFilter: [],
+      groups: null,
+      groupFilter: this.groupsFromQuery(),
       itemClasses: [],
       itemClassFilter: [],
     };
@@ -164,15 +179,20 @@ export default {
       const activeStatuses = new Set();
       const allTags = {};
       const activeItemClasses = new Set();
+      const allGroups = new Set();
       Object.values(bblocks).forEach(bblock => {
         activeStatuses.add(bblock.status);
         activeItemClasses.add(bblock.itemClass);
+        if (bblock.group) {
+          allGroups.add(bblock.group);
+        }
         bblock.tags?.forEach(tag => {
           tag = tag.trim().toLowerCase();
           allTags[tag] = allTags[tag] ? allTags[tag] + 1 : 1;
         });
       });
       this.tags = Object.keys(allTags).sort();
+      this.groups = [...allGroups].sort((a, b) => a.localeCompare(b));
       this.activeStatuses = statuses.filter(s => activeStatuses.has(s.value));
       if (this.defaultStatuses) {
         this.statusFilter = this.defaultStatuses.filter(s => activeStatuses.has(s));
@@ -188,7 +208,9 @@ export default {
       this.selectItemClasses(true);
     })
       .finally(() => this.loading = false);
-    this.expanded = this.$vuetify.display.mdAndUp ? 'expanded' : null;
+    // Also start expanded when arriving with a group preselected (e.g. from a sidebar
+    // "+ n more" link), so the active filter is visible on small screens too.
+    this.expanded = this.$vuetify.display.mdAndUp || this.groupFilter.length ? 'expanded' : null;
     setTimeout(() => this.noAnimate = false, 350);
 
     this.debouncedTextFilter = debounce(v => {
@@ -197,6 +219,14 @@ export default {
     this.emitFilter();
   },
   methods: {
+    // `?group=` preselects the group filter; it may be repeated to select several.
+    groupsFromQuery() {
+      const q = this.$route.query.group;
+      if (!q) {
+        return [];
+      }
+      return (Array.isArray(q) ? q : [q]).filter(g => g);
+    },
     selectAllStatuses() {
       this.statusFilter = statuses.map(s => s.value);
     },
@@ -221,6 +251,7 @@ export default {
       this.textFilter = '';
       this.statusFilter = this.defaultStatuses.slice();
       this.selectRegisters(true);
+      this.groupFilter = [];
     },
     emitFilter() {
       this.$emit('filter-change', {
@@ -228,13 +259,14 @@ export default {
         registers: this.registers.length ? this.registerFilter : null,
         status: this.statusFilter,
         tags: this.tagFilter,
+        groups: this.groupFilter,
         itemClasses: this.itemClassFilter,
       })
     },
   },
   computed: {
     immediateFilters() {
-      return [this.registerFilter, this.statusFilter, this.tagFilter, this.itemClassFilter];
+      return [this.registerFilter, this.statusFilter, this.tagFilter, this.itemClassFilter, this.groupFilter];
     }
   },
   watch: {
@@ -243,6 +275,13 @@ export default {
     },
     textFilter(v) {
       this.debouncedTextFilter(v);
+    },
+    // The list stays mounted when following a sidebar group link while already on it.
+    '$route.query.group'() {
+      this.groupFilter = this.groupsFromQuery();
+      if (this.groupFilter.length) {
+        this.expanded = 'expanded';
+      }
     },
   },
 }
@@ -283,6 +322,15 @@ export default {
 
       .filter-tags {
         width: 40%;
+      }
+
+      // Groups and tags share a row with item classes when both are present
+      .filter-groups {
+        width: 25%;
+      }
+
+      .filter-groups + .filter-tags {
+        width: 30%;
       }
     }
   }

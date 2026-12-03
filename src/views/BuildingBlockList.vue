@@ -148,6 +148,9 @@ export default {
             && !bblock.tags?.some(t => this.filterValues.tags.includes(t.toLowerCase()))) {
           return false;
         }
+        if (this.filterValues.groups?.length && !this.filterValues.groups.includes(bblock.group)) {
+          return false;
+        }
         if (!this.filterValues.itemClasses.includes(bblock.itemClass)) {
           return false;
         }

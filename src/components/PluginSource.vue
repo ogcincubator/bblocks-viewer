@@ -2,6 +2,7 @@
   <template v-if="plugin.pip?.length">
     pip:
     <template v-for="(dep, i) in plugin.pip" :key="i">
+      <template v-if="i > 0">, </template>
       <a v-if="dep.url" :href="dep.url" target="_blank"><code>{{ dep.spec }}</code></a>
       <code v-else>{{ dep.spec }}</code>
     </template>
